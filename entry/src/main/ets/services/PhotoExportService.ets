@@ -14,17 +14,17 @@ interface CompositeResult {
 }
 
 export class PhotoExportService {
-  private static writeData(path: string, data: ArrayBuffer, mode: number): void {
+  private static async writeData(path: string, data: ArrayBuffer, mode: number): Promise<void> {
     let output: fs.File | undefined = undefined;
     try {
-      output = fs.openSync(path, mode);
-      fs.writeSync(output.fd, data);
+      output = await fs.open(path, mode);
+      await fs.write(output.fd, data);
     } catch (err) {
       throw new Error('图片文件写入失败');
     } finally {
       if (output !== undefined) {
         try {
-          fs.closeSync(output);
+          await fs.close(output);
         } catch (err) {
         }
       }
@@ -59,7 +59,7 @@ export class PhotoExportService {
       } catch (err) {
       }
       const path = `${directory}/preview_${Date.now()}_${Math.round(Math.random() * 10000)}.jpg`;
-      PhotoExportService.writeData(path, data,
+      await PhotoExportService.writeData(path, data,
         fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
       return path;
     } catch (err) {
@@ -220,7 +220,7 @@ export class PhotoExportService {
         quality: options.jpegQuality
       });
       const tempPath = `${context.cacheDir}/photopaper_original_export.jpg`;
-      PhotoExportService.writeData(tempPath, jpeg,
+      await PhotoExportService.writeData(tempPath, jpeg,
         fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
 
       helper = photoAccessHelper.getPhotoAccessHelper(context);
@@ -241,7 +241,7 @@ export class PhotoExportService {
           wasLimited: composite.layout.wasLimited
         };
       }
-      PhotoExportService.writeData(targets[0], jpeg, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      await PhotoExportService.writeData(targets[0], jpeg, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
       let previewPath = '';
       try {
         previewPath = await PhotoExportService.savePreview(context, composite.pixelMap,
